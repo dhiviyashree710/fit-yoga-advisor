@@ -8,12 +8,11 @@ export default function Dashboard() {
   const [userData, setUserData] = useState<any>(null);
   const [bmi, setBmi] = useState(0);
   const [calories, setCalories] = useState(0);
-
-  // 🔥 BACKEND DATA
   const [result, setResult] = useState<any>(null);
 
   useEffect(() => {
     const stored = localStorage.getItem('userAssessment');
+
     if (!stored) {
       navigate('/assess');
       return;
@@ -22,10 +21,12 @@ export default function Dashboard() {
     const data = JSON.parse(stored);
     setUserData(data);
 
+    // ✅ BMI
     const heightM = data.height / 100;
     const bmiVal = data.weight / (heightM * heightM);
     setBmi(bmiVal);
 
+    // ✅ CALORIES
     let bmr =
       data.gender === 'male'
         ? 10 * data.weight + 6.25 * data.height - 5 * data.age + 5
@@ -38,7 +39,7 @@ export default function Dashboard() {
     const cal = Math.round(bmr * mult);
     setCalories(cal);
 
-    // 🔥 CONDITION FIX
+    // ✅ CONDITION FIX
     const conditionMap: any = {
       "back-pain": "Back Pain",
       "obesity": "Obesity",
@@ -50,8 +51,8 @@ export default function Dashboard() {
 
     const condition = conditionMap[data.healthCondition] || "None";
 
-    // 🔥 BACKEND CALL
-    fetch("http://127.0.0.1:5000/generate-plan", {
+    // ✅ BACKEND CALL (FIXED)
+    fetch("https://fit-yoga-advisor-1.onrender.com/generate-plan", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
@@ -61,13 +62,13 @@ export default function Dashboard() {
         height: data.height,
         condition: condition,
         activityLevel: data.activityLevel,
-        calories: cal
+        calories: cal   // ✅ FIXED HERE
       })
     })
       .then(res => res.json())
-      .then(data => {
-        console.log("Backend:", data);
-        setResult(data);
+      .then(resData => {
+        console.log("Backend:", resData);
+        setResult(resData);
       })
       .catch(err => console.log(err));
 
@@ -75,8 +76,10 @@ export default function Dashboard() {
 
   if (!userData) return null;
 
-  const healthScore = result?.risk === "Low" ? 90 :
-                      result?.risk === "Medium" ? 75 : 60;
+  // ✅ HEALTH SCORE BASED ON AI
+  const healthScore =
+    result?.risk === "Low" ? 90 :
+    result?.risk === "Medium" ? 75 : 60;
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-green-50 to-blue-50">
@@ -99,6 +102,7 @@ export default function Dashboard() {
         <h1 className="text-3xl font-bold">
           Welcome back, {userData.name}!
         </h1>
+
         <p className="text-gray-500 mb-4">
           Your personalized health dashboard
         </p>
@@ -134,7 +138,10 @@ export default function Dashboard() {
             <p>Health Score</p>
             <h2 className="text-2xl font-bold">{healthScore}</h2>
             <div className="bg-gray-200 h-2 mt-2 rounded">
-              <div className="bg-green-500 h-2 rounded" style={{width: `${healthScore}%`}}></div>
+              <div
+                className="bg-green-500 h-2 rounded"
+                style={{ width: `${healthScore}%` }}
+              ></div>
             </div>
           </Card>
 
